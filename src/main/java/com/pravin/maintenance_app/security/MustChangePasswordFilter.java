@@ -41,8 +41,9 @@ public class MustChangePasswordFilter extends OncePerRequestFilter {
             path = path.substring(contextPath.length());
         }
 
-        // Allow public auth endpoints, change-password, and API documentation
-        if (path.startsWith("/api/auth/") ||
+        // Allow public health, auth endpoints, change-password, and API documentation
+        if (path.equals("/api/health") ||
+                path.startsWith("/api/auth/") ||
                 path.startsWith("/v3/api-docs") ||
                 path.startsWith("/swagger-ui") ||
                 path.equals("/swagger-ui.html")) {

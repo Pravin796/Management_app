@@ -1,1 +1,1 @@
-ALTER TABLE users ADD COLUMN password_reset_at TIMESTAMP;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_reset_at TIMESTAMP;

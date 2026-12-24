@@ -33,3 +33,4 @@ build/
 .vscode/
 .env
 *.sql
+!src/main/resources/db/migration/*.sql

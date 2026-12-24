@@ -1,7 +1,8 @@
 spring:
-  security:
-      name: user
-      password: 1234
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:Maintenance_App/.env[.properties]
   application:
     name: Maintenance_App
   servlet:
@@ -9,9 +10,9 @@ spring:
       max-file-size: 50MB
       max-request-size: 50MB
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/residency_management}
-    username: ${DB_USERNAME:postgres} 
-    password: ${DB_PASSWORD:postgres}
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -22,27 +23,25 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
-    
-jwt:
-  secret: ${JWT_SECRET:4y+3rvem1icxOqAP8+THNo3fI760btfh8A0lrW6+P7Y=}
-  # expiration: 1000
-  expiration: ${JWT_EXPIRATION:86400000}
 
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION}
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:${PORT:8080}}
 
 maintenance:
-  monthly-amount: ${MAINTENANCE_MONTHLY_AMOUNT:500.00}
+  monthly-amount: ${MAINTENANCE_MONTHLY_AMOUNT}
 
 app:
   admin:
-    mobile-number: ${ADMIN_MOBILE_NUMBER:9925708020}
-    password: ${ADMIN_PASSWORD:Pradyuman}
-    name: ${ADMIN_NAME:PRADYUMAN}
-    room-number: ${ADMIN_ROOM_NUMBER:"207"}
+    mobile-number: ${ADMIN_MOBILE_NUMBER}
+    password: ${ADMIN_PASSWORD}
+    name: ${ADMIN_NAME}
+    room-number: ${ADMIN_ROOM_NUMBER}
 
 cloudinary:
-  cloud-name: ${CLOUDINARY_CLOUD_NAME:dufr7et1h}
-  api-key: ${CLOUDINARY_API_KEY:753919841944539}
-  api-secret: ${CLOUDINARY_API_SECRET:xUbbEvdOEnTEghFeQ1t9nrW_Juk}
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}

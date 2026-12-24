@@ -1,5 +1,6 @@
 package com.pravin.maintenance_app.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -10,12 +11,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.web.AuthenticationEntryPoint;
-import org.springframework.security.web.access.AccessDeniedHandler;
 
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.Arrays;
 import java.util.List;
 
 import com.pravin.maintenance_app.security.JwtAuthenticationFilter;
@@ -29,9 +29,12 @@ public class SecurityConfig {
         private final JwtAuthenticationFilter jwtAuthenticationFilter;
         private final MustChangePasswordFilter mustChangePasswordFilter;
 
+        @Value("${app.cors.allowed-origins:*}")
+        private String corsAllowedOrigins;
+
         public SecurityConfig(
-                JwtAuthenticationFilter jwtAuthenticationFilter,
-                MustChangePasswordFilter mustChangePasswordFilter) {
+                        JwtAuthenticationFilter jwtAuthenticationFilter,
+                        MustChangePasswordFilter mustChangePasswordFilter) {
                 this.jwtAuthenticationFilter = jwtAuthenticationFilter;
                 this.mustChangePasswordFilter = mustChangePasswordFilter;
         }
@@ -44,7 +47,11 @@ public class SecurityConfig {
         @Bean
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
-                configuration.setAllowedOriginPatterns(List.of("*"));
+                List<String> origins = Arrays.stream(corsAllowedOrigins.split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .toList();
+                configuration.setAllowedOriginPatterns(origins.isEmpty() ? List.of("*") : origins);
                 configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
                 configuration.setAllowedHeaders(List.of("*"));
                 configuration.setAllowCredentials(true);
@@ -62,6 +69,7 @@ public class SecurityConfig {
 
                                 .authorizeHttpRequests(auth -> auth
                                                 .requestMatchers(
+                                                                "/api/health",
                                                                 "/api/auth/register",
                                                                 "/api/auth/login",
                                                                 "/v3/api-docs/**",
@@ -94,7 +102,7 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.PATCH,
                                                                 "/api/rooms/*/exemption")
                                                 .hasRole("ADMIN")
-                                                
+
                                                 .requestMatchers(
                                                                 "/api/admin/**")
                                                 .hasRole("ADMIN")

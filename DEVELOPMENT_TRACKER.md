@@ -426,3 +426,37 @@ Single source of truth for verified progress, test evidence, blockers, and activ
   - "Push Notification / Broadcast" Quick Action Card on Tab 1.
   - "Send Notice to Room" action in Room Detail modal.
   - Comprehensive Broadcast Modal with Audience Toggle (`All Residents` vs `Specific Room`), Category pills, live preview card, loading indicators, and Sent History viewer.
+
+---
+
+## 10. Pre-Production Maintenance Report Migration (2026-12-08)
+
+### A. Flyway Seed Migration
+- Added [V8__seed_november_2026_maintenance_report.sql](src/main/resources/db/migration/V8__seed_november_2026_maintenance_report.sql) to seed the society maintenance ledger from the November 2026 register for pre-production testing.
+- **Schema Safety**: Includes `CREATE TABLE IF NOT EXISTS maintenance` matching `Maintenance.java` (`uk_maintenance_room_month`, `fk_maintenance_room`) and uses `ON CONFLICT (room_id, billing_month) DO NOTHING` for idempotency.
+- **Paid Entries (Top Table — `PAID` without synthetic Payment/Allocation rows)**:
+  - `12` monthly rows (`₹500.00` each = `₹6,000.00` total) across rooms `107`, `203`, `204`, `209`, `304`, `306`, `307`, and `401`.
+- **Pending Arrears (Bottom List — split into monthly `₹500.00` `PENDING` rows ending `2026-11-01`)**:
+  - `60` monthly rows (`₹500.00` each = `₹30,000.00` total) across `18` rooms (`104`, `105`, `108`, `201`, `203`, `205`, `206`, `210`, `302`, `303`, `309`, `401`, `403`, `404`, `406`, `407`, `408`, `409`).
+- **Remaining Rooms**: All unlisted non-exempt rooms and exempt Room `207` maintain `₹0.00` pending dues.
+- **Fresh PostgreSQL Bootstrap Fixes (`V4`–`V8`, 2026-12-11)**:
+  - Fixed `V4__add_screenshot_url_to_payments.sql` by adding `CREATE TABLE IF NOT EXISTS payments` (matching `Payment.java`) before `ALTER TABLE payments ADD COLUMN IF NOT EXISTS screenshot_url`, preventing fresh-database migration failure when Flyway executes before Hibernate `ddl-auto: update`.
+  - Updated `V5`, `V6`, and `V7` to use `ADD COLUMN IF NOT EXISTS` for idempotency.
+  - Updated `V8__seed_november_2026_maintenance_report.sql` to idempotently insert all 40 rooms (`101`–`410`, with `207` exempt) via `ON CONFLICT (room_number) DO NOTHING` before seeding maintenance rows.
+- **Complete Entity Schema Migration (`V9`, 2026-12-24)**:
+  - Added [V9__create_remaining_tables_and_profile_columns.sql](src/main/resources/db/migration/V9__create_remaining_tables_and_profile_columns.sql) adding `users.profile_picture_url` / `profile_picture_public_id` and creating `cash_payment_requests`, `payment_allocations`, `notifications`, `notification_recipients`, and `user_push_tokens` idempotently (`IF NOT EXISTS`), enabling `spring.jpa.hibernate.ddl-auto=validate` on fresh production databases.
+
+---
+
+## 11. Production Deployment Packaging & Hardening (2026-12-24)
+
+### A. Backend Production Setup (`Maintenance_App`)
+- **Environment Externalization**: Configured `spring.config.import` (`optional:file:.env[.properties]`) in `application.yaml`, removed all hardcoded credential/URL/secret defaults, and added [.env.example](.env.example).
+- **Production Profile (`application-prod.yaml`)**: Enables `spring.jpa.hibernate.ddl-auto=validate`, disables SQL logging, disables Swagger UI & `/v3/api-docs` in production, enables reverse-proxy `forward-headers-strategy: framework`, and hides internal error stacktraces.
+- **Development Profile (`application-dev.yaml`)**: Supports `SPRING_PROFILES_ACTIVE=dev` with `ddl-auto: update`, SQL logging, Swagger UI enabled, reverse-proxy `forward-headers-strategy: framework`, and detailed dev error responses. `application.yaml` uses `server.port: ${SERVER_PORT:${PORT:8080}}` for local `.env` and cloud `PORT` compatibility.
+- **Health Check & Security**: Added `HealthController` (`GET /api/health`), permitted it in `SecurityConfig` and `MustChangePasswordFilter`, and externalized CORS origin patterns via `${CORS_ALLOWED_ORIGINS:*}`.
+- **Container & Git Tracking**: Added multi-stage [Dockerfile](Dockerfile) + [.dockerignore](.dockerignore) (Java 21 JRE Alpine) and updated [.gitignore](.gitignore) (`!src/main/resources/db/migration/*.sql`) so Flyway SQL migrations are tracked in Git.
+
+### B. Frontend Production Setup (`frontend-maintenance-app`)
+- **App & Build Config**: Updated [app.json](app.json) (`android.package: com.pravin.maintenanceapp`, `ios.bundleIdentifier`, `splash`, `scheme`, `expo-notifications` plugin) and created [eas.json](eas.json) (`development`, `preview` APK, and `production` AAB profiles).
+- **Credential Log Protection & Timeout**: Added 30s request timeout in `src/services/api.js`, gated verbose API request/response logs behind `__DEV__`, and redacted password/token keys before logging.
