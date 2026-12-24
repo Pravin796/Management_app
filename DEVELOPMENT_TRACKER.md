@@ -451,7 +451,7 @@ Single source of truth for verified progress, test evidence, blockers, and activ
 ## 11. Production Deployment Packaging & Hardening (2026-12-24)
 
 ### A. Backend Production Setup (`Maintenance_App`)
-- **Environment Externalization**: Configured `spring.config.import` (`optional:file:.env[.properties]`) in `application.yaml`, removed all hardcoded credential/URL/secret defaults, and added [.env.example](.env.example).
+- **Environment Externalization**: Configured `spring.config.import` (`optional:file:.env[.properties]`) in `application.yaml`, removed all hardcoded credential/URL/secret defaults, set `spring.flyway.baseline-version: "0"` (so Supabase pre-initialized `public` schema baselines at `0` without skipping `V1`), and added [.env.example](.env.example).
 - **Production Profile (`application-prod.yaml`)**: Enables `spring.jpa.hibernate.ddl-auto=validate`, disables SQL logging, disables Swagger UI & `/v3/api-docs` in production, enables reverse-proxy `forward-headers-strategy: framework`, and hides internal error stacktraces.
 - **Development Profile (`application-dev.yaml`)**: Supports `SPRING_PROFILES_ACTIVE=dev` with `ddl-auto: update`, SQL logging, Swagger UI enabled, reverse-proxy `forward-headers-strategy: framework`, and detailed dev error responses. `application.yaml` uses `server.port: ${SERVER_PORT:${PORT:8080}}` for local `.env` and cloud `PORT` compatibility.
 - **Health Check & Security**: Added `HealthController` (`GET /api/health`), permitted it in `SecurityConfig` and `MustChangePasswordFilter`, and externalized CORS origin patterns via `${CORS_ALLOWED_ORIGINS:*}`.
